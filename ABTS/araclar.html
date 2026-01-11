@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ara&#231;lar</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">Ara&#231; Listesi</div>
+
+    <div class="container">
+        <div class="button-row">
+            <a href="index.html" class="button button-secondary">Ana Sayfa</a>
+            <a href="arac-ekle.html" class="button">Ara&#231; Ekle</a>
+            <a href="ariza-ekle.html" class="button button-secondary" data-role="ADMIN,MAINTENANCE">Ar&#305;za Ekle</a>
+            <a href="kaza-ekle.html" class="button button-secondary" data-role="ADMIN,MAINTENANCE">Kaza Ekle</a>
+            <a href="raporlar.html" class="button button-secondary" data-role="ADMIN,MAINTENANCE,DRIVER">Raporlar</a>
+            <a href="admin-kullanicilar.html" class="button button-secondary" data-role="ADMIN">Admin</a>
+        </div>
+
+        <div class="card">
+            <h2>Ara&#231;lar</h2>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Plaka</th>
+                        <th>Marka</th>
+                        <th>Model</th>
+                        <th>Kilometre</th>
+                        <th>&#304;&#351;lem</th>
+                    </tr>
+                </thead>
+                <tbody id="vehicleBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+
+            function fetchJson(url) {
+                return fetch(url).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return []; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var message = data && data.message ? data.message : "Ara&#231;lar y&#252;klenemedi.";
+                        throw new Error(message);
+                    });
+                });
+            }
+
+            function formatKm(km) {
+                if (!km) return "-";
+                var num = Number(km);
+                if (isNaN(num)) return km;
+                return num.toLocaleString("tr-TR") + " km";
+            }
+
+            function renderEmptyRow(tbody, text) {
+                var emptyRow = document.createElement("tr");
+                var emptyCell = document.createElement("td");
+                emptyCell.colSpan = 5;
+                emptyCell.textContent = text;
+                emptyRow.appendChild(emptyCell);
+                tbody.appendChild(emptyRow);
+            }
+
+            function renderVehicles(list, session) {
+                var tbody = document.getElementById("vehicleBody");
+                if (!tbody) return;
+                tbody.innerHTML = "";
+
+                if (!Array.isArray(list) || !list.length) {
+                    renderEmptyRow(tbody, "Hen&#252;z ara&#231; eklenmedi.");
+                    return;
+                }
+
+                var isDriver = session && session.role === "DRIVER";
+
+                list.forEach(function (v) {
+                    var row = document.createElement("tr");
+                    var vehicleParam = encodeURIComponent(v.id);
+                    var actions = isDriver
+                        ? "-"
+                        : '<div class="button-row">' +
+                            '<a class="button button-secondary" href="bakim-ekle.html?vehicleId=' + vehicleParam + '">Bak&#305;m</a>' +
+                            '<a class="button button-secondary" href="ariza-ekle.html?vehicleId=' + vehicleParam + '">Ar&#305;za</a>' +
+                            '<a class="button button-secondary" href="kaza-ekle.html?vehicleId=' + vehicleParam + '">Kaza</a>' +
+                        "</div>";
+                    row.innerHTML = [
+                        "<td>" + (v.plate || "-") + "</td>",
+                        "<td>" + (v.brand || "-") + "</td>",
+                        "<td>" + (v.model || "-") + "</td>",
+                        "<td>" + formatKm(v.mileage) + "</td>",
+                        "<td>" + actions + "</td>"
+                    ].join("");
+                    tbody.appendChild(row);
+                });
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                var session = window.ABTS_AUTH ? window.ABTS_AUTH.getSession() : null;
+                var url = API_BASE + "/vehicles";
+                if (session && session.role === "DRIVER") {
+                    url += "?ownerEmail=" + encodeURIComponent(session.email || "");
+                }
+
+                fetchJson(url)
+                    .then(function (list) {
+                        renderVehicles(list, session);
+                    })
+                    .catch(function (err) {
+                        var tbody = document.getElementById("vehicleBody");
+                        if (!tbody) return;
+                        tbody.innerHTML = "";
+                        renderEmptyRow(tbody, err.message || "Ara&#231;lar y&#252;klenemedi.");
+                    });
+            });
+        })();
+    </script>
+</body>
+</html>

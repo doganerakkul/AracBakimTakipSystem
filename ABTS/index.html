@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ara&#231; Bak&#305;m ve Takip Sistemi</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-left">
+            <div class="navbar-logo">ABTS</div>
+            <div class="navbar-title">Ara&#231; Bak&#305;m Takip Sistemi</div>
+        </div>
+        <nav class="navbar-center" aria-label="Ana mod&#252;ller">
+            <a href="index.html" class="nav-link is-active">Dashboard</a>
+            <a href="araclar.html" class="nav-link">Ara&#231;lar</a>
+            <a href="bakim-ekle.html" class="nav-link" data-role="ADMIN,MAINTENANCE">Bak&#305;m &amp; Olaylar</a>
+            <a href="raporlar.html" class="nav-link" data-role="ADMIN,MAINTENANCE,DRIVER">Raporlar</a>
+            <a href="admin-kullanicilar.html" class="nav-link" data-role="ADMIN">Ayarlar</a>
+        </nav>
+        <div class="navbar-right">
+            <div class="navbar-user" id="navbarUser"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h1>Ho&#351; geldin!</h1>
+            <p>Panel &#252;zerinden ara&#231;lar&#305;n&#305;, bak&#305;mlar&#305;, ar&#305;zalar&#305; ve kazalar&#305; tek yerden y&#246;net.</p>
+            <div class="button-row">
+                <a href="giris.html" class="button button-secondary">Giri&#351; Ekran&#305;</a>
+                <a href="araclar.html" class="button">Ara&#231; Listesi</a>
+            </div>
+        </div>
+
+        <div class="card-grid">
+            <div class="card">
+                <h3>Garaj Y&#246;netimi</h3>
+                <p>Ara&#231; ekle, listele ve bak&#305;m atamalar&#305;n&#305; y&#246;net.</p>
+                <div class="button-row">
+                    <a href="arac-ekle.html" class="button">Ara&#231; Ekle</a>
+                    <a href="bakim-ekle.html" class="button button-secondary" data-role="ADMIN,MAINTENANCE">Bak&#305;m Ekle</a>
+                </div>
+            </div>
+
+            <div class="card" data-role="ADMIN,MAINTENANCE">
+                <h3>Olay Kay&#305;tlar&#305;</h3>
+                <p>Ar&#305;za ve kaza kay&#305;tlar&#305;n&#305; olu&#351;tur ve takip et.</p>
+                <div class="button-row">
+                    <a href="ariza-ekle.html" class="button">Ar&#305;za Ekle</a>
+                    <a href="kaza-ekle.html" class="button button-secondary">Kaza Ekle</a>
+                </div>
+            </div>
+
+            <div class="card" data-role="ADMIN,MAINTENANCE,DRIVER">
+                <h3>Raporlama</h3>
+                <p>Bak&#305;m, kilometre, ar&#305;za ve kaza &#246;zetlerini g&#246;r&#252;nt&#252;le.</p>
+                <div class="button-row">
+                    <a href="raporlar.html" class="button">Raporlar&#305; G&#246;r</a>
+                </div>
+            </div>
+
+            <div class="card" data-role="ADMIN">
+                <h3>Admin Y&#246;netimi</h3>
+                <p>Kullan&#305;c&#305;lar&#305;n rollerini y&#246;net ve eri&#351;imleri d&#252;zenle.</p>
+                <div class="button-row">
+                    <a href="admin-kullanicilar.html" class="button">Kullan&#305;c&#305; Y&#246;netimi</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

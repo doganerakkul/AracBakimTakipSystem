@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ara&#231; Ekle</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">Ara&#231; Ekle</div>
+
+    <div class="container">
+        <div class="button-row">
+            <a href="index.html" class="button button-secondary">Ana Sayfa</a>
+            <a href="araclar.html" class="button button-secondary">Ara&#231; Listesi</a>
+            <a href="raporlar.html" class="button button-secondary" data-role="ADMIN,MAINTENANCE">Raporlar</a>
+        </div>
+
+        <div class="card">
+            <h2>Yeni Ara&#231; Kayd&#305;</h2>
+            <form id="vehicleForm">
+                <div class="form-group">
+                    <label>Plaka</label>
+                    <input id="plaka" name="plaka" type="text" placeholder="&#214;rn: 34 ABC 123" required>
+                </div>
+                <div class="form-group">
+                    <label>Marka</label>
+                    <input id="marka" name="marka" type="text" placeholder="&#214;rn: Renault" required>
+                </div>
+                <div class="form-group">
+                    <label>Model</label>
+                    <input id="model" name="model" type="text" placeholder="&#214;rn: Megane" required>
+                </div>
+                <div class="form-group">
+                    <label>Model Y&#305;l&#305;</label>
+                    <input id="modelYili" name="modelYili" type="number" placeholder="&#214;rn: 2020" required>
+                </div>
+                <div class="form-group">
+                    <label>Kilometre</label>
+                    <input id="kilometre" name="kilometre" type="number" placeholder="&#214;rn: 152000" required>
+                </div>
+                <div class="form-group">
+                    <label>Yak&#305;t / &#350;anz&#305;man</label>
+                    <input id="yakit" name="yakit" type="text" placeholder="&#214;rn: Dizel / Otomatik">
+                </div>
+                <div class="form-group">
+                    <label>Notlar</label>
+                    <textarea id="notlar" name="notlar" placeholder="Ek bilgiler (donan&#305;m, mevcut hasar vb.)"></textarea>
+                </div>
+                <div id="formMessage" style="min-height:18px;color:#0284c7;font-weight:700;"></div>
+                <div class="button-row">
+                    <button class="button" type="submit">Kayd&#305; Olu&#351;tur</button>
+                    <a class="button button-secondary" href="araclar.html">Listeye D&#246;n</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+
+            function fetchJson(url, options) {
+                return fetch(url, options).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return null; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var message = data && data.message ? data.message : "&#304;&#351;lem ba&#351;ar&#305;s&#305;z.";
+                        throw new Error(message);
+                    });
+                });
+            }
+
+            var form = document.getElementById("vehicleForm");
+            var message = document.getElementById("formMessage");
+
+            if (!form) return;
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                var plate = document.getElementById("plaka").value.trim();
+                var brand = document.getElementById("marka").value.trim();
+                var model = document.getElementById("model").value.trim();
+                var modelYearValue = document.getElementById("modelYili").value.trim();
+                var mileageValue = document.getElementById("kilometre").value.trim();
+                var fuelTransmission = document.getElementById("yakit").value.trim();
+                var notes = document.getElementById("notlar").value.trim();
+
+                var session = window.ABTS_AUTH ? window.ABTS_AUTH.getSession() : null;
+                var payload = {
+                    plate: plate,
+                    brand: brand,
+                    model: model,
+                    modelYear: modelYearValue ? Number(modelYearValue) : null,
+                    mileage: mileageValue ? Number(mileageValue) : null,
+                    fuelTransmission: fuelTransmission,
+                    notes: notes
+                };
+
+                if (session && session.role === "DRIVER") {
+                    payload.ownerEmail = session.email || "";
+                }
+
+                fetchJson(API_BASE + "/vehicles", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                }).then(function () {
+                    if (message) {
+                        message.textContent = "Ara&#231; eklendi. Listeye y&#246;nlendiriliyorsun...";
+                    }
+
+                    setTimeout(function () {
+                        window.location.href = "araclar.html";
+                    }, 600);
+                }).catch(function (err) {
+                    if (message) {
+                        message.textContent = err.message || "Ara&#231; eklenemedi.";
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

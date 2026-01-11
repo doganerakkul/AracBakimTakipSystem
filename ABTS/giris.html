@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giri&#351; Paneli</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body class="login">
+    <div class="login-shell">
+        <section class="login-hero">
+            <div class="login-brand">
+                <span class="brand-chip">ABTS</span>
+                <span class="brand-text">Ara&#231; Bak&#305;m Takip Sistemi</span>
+            </div>
+            <h1 class="login-title">Ho&#351; geldiniz</h1>
+            <p class="login-lead">Ara&#231;lar, bak&#305;mlar, ar&#305;zalar ve kazalar i&#231;in tek oturumla g&#252;venli giri&#351; yap.</p>
+            <div class="hero-grid">
+                <div class="hero-card">
+                    <span class="hero-tag">Canl&#305; Takip</span>
+                    <strong>Bak&#305;m &amp; Ar&#305;za Ak&#305;&#351;&#305;</strong>
+                    <span>Bildirim ve aksiyonlar&#305; tek yerden y&#246;net.</span>
+                </div>
+                <div class="hero-card">
+                    <span class="hero-tag">Raporlama</span>
+                    <strong>Maliyet &amp; Performans</strong>
+                    <span>Anl&#305;k istatistiklerle karar ver.</span>
+                </div>
+                <div class="hero-card">
+                    <span class="hero-tag">Eri&#351;im</span>
+                    <strong>Rol Bazlı Panel</strong>
+                    <span>Admin, servis ve m&#252;&#351;teri ayr&#305;m&#305;.</span>
+                </div>
+            </div>
+            <div class="hero-media">
+                <div class="hero-image hero-image-main"></div>
+                <div class="hero-image hero-image-alt"></div>
+                <div class="hero-orbit"></div>
+            </div>
+        </section>
+
+        <section class="login-panel">
+            <div class="panel-header">
+                <h2>Panel Giri&#351;i</h2>
+                <p>Devam etmek i&#231;in giri&#351; yap ya da yeni m&#252;&#351;teri kayd&#305; olu&#351;tur.</p>
+            </div>
+
+            <div class="login-tabs">
+                <button type="button" class="login-tab is-active" data-tab="login">Giri&#351; Yap</button>
+                <button type="button" class="login-tab" data-tab="register">Kay&#305;t Ol</button>
+            </div>
+
+            <form id="loginForm" class="login-form">
+                <div class="login-role" id="loginRole">
+                    <button type="button" class="role-option is-active" data-role="DRIVER" aria-pressed="true">M&#252;&#351;teri</button>
+                    <button type="button" class="role-option" data-role="MAINTENANCE" aria-pressed="false">Servis Yetkilisi</button>
+                    <button type="button" class="role-option" data-role="ADMIN" aria-pressed="false">Admin</button>
+                </div>
+                <div class="form-group">
+                    <label for="loginEmail">E-Posta</label>
+                    <input id="loginEmail" type="email" autocomplete="email" placeholder="ornek@firma.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">&#350;ifre</label>
+                    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="&#350;ifre" required>
+                </div>
+                <div id="loginMessage" class="form-message" role="status" aria-live="polite"></div>
+                <button class="button login-submit" type="submit">Giri&#351; Yap</button>
+            </form>
+
+            <form id="registerForm" class="login-form hidden">
+                <div class="form-group">
+                    <label for="registerName">Ad Soyad</label>
+                    <input id="registerName" type="text" autocomplete="name" placeholder="&#214;r: Ali Veli" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">E-Posta</label>
+                    <input id="registerEmail" type="email" autocomplete="email" placeholder="ornek@firma.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">&#350;ifre</label>
+                    <input id="registerPassword" type="password" autocomplete="new-password" placeholder="En az 6 karakter" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPasswordRepeat">&#350;ifre Tekrar</label>
+                    <input id="registerPasswordRepeat" type="password" autocomplete="new-password" placeholder="&#350;ifreyi tekrar yaz" required>
+                </div>
+                <div id="registerMessage" class="form-message" role="status" aria-live="polite"></div>
+                <button class="button login-submit" type="submit">Kay&#305;t Ol</button>
+            </form>
+
+            <div class="login-hint">
+                <strong>Bilgi:</strong>
+                Kay&#305;t olu&#351;turma sadece m&#252;&#351;teri rol&#252; i&#231;indir.
+                Admin giri&#351; ve servis yetkilisi, sistemde tan&#305;ml&#305; hesaplarla giri&#351; yapar.
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+            var sessionApi = window.ABTS_AUTH || null;
+
+            var loginForm = document.getElementById("loginForm");
+            var registerForm = document.getElementById("registerForm");
+            var loginTabs = document.querySelectorAll(".login-tab");
+            var loginRoleButtons = document.querySelectorAll(".role-option");
+            var loginEmail = document.getElementById("loginEmail");
+            var loginPassword = document.getElementById("loginPassword");
+            var loginMessage = document.getElementById("loginMessage");
+            var registerName = document.getElementById("registerName");
+            var registerEmail = document.getElementById("registerEmail");
+            var registerPassword = document.getElementById("registerPassword");
+            var registerPasswordRepeat = document.getElementById("registerPasswordRepeat");
+            var registerMessage = document.getElementById("registerMessage");
+
+            var activeTab = "login";
+            var activeRole = "DRIVER";
+
+            function normalizeEmail(value) {
+                return String(value || "").trim().toLowerCase();
+            }
+
+            function setMessage(el, message, isError) {
+                if (!el) return;
+                el.textContent = message || "";
+                el.classList.remove("is-error", "is-success");
+                if (message) {
+                    el.classList.add(isError ? "is-error" : "is-success");
+                }
+            }
+
+            function fetchJson(url, options) {
+                return fetch(url, options).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return null; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var message = data && data.message ? data.message : "I\u015flem ba\u015far\u0131s\u0131z.";
+                        throw new Error(message);
+                    });
+                });
+            }
+
+            function setTab(tab) {
+                activeTab = tab;
+                for (var i = 0; i < loginTabs.length; i++) {
+                    var btn = loginTabs[i];
+                    var isActive = btn.getAttribute("data-tab") === tab;
+                    btn.classList.toggle("is-active", isActive);
+                }
+                if (loginForm) {
+                    loginForm.classList.toggle("hidden", tab !== "login");
+                }
+                if (registerForm) {
+                    registerForm.classList.toggle("hidden", tab !== "register");
+                }
+                setMessage(loginMessage, "", false);
+                setMessage(registerMessage, "", false);
+            }
+
+            function setRole(role) {
+                activeRole = role;
+                for (var i = 0; i < loginRoleButtons.length; i++) {
+                    var btn = loginRoleButtons[i];
+                    var isActive = btn.getAttribute("data-role") === role;
+                    btn.classList.toggle("is-active", isActive);
+                    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+                }
+                if (loginPassword) {
+                    if (role === "ADMIN") {
+                        loginPassword.placeholder = "Admin \u015fifresi";
+                    } else if (role === "MAINTENANCE") {
+                        loginPassword.placeholder = "Servis giri\u015f kodu";
+                    } else {
+                        loginPassword.placeholder = "M\u00fc\u015fteri \u015fifresi";
+                    }
+                }
+                setMessage(loginMessage, "", false);
+            }
+
+            function setSession(payload) {
+                if (sessionApi && sessionApi.setSession) {
+                    sessionApi.setSession(payload);
+                } else {
+                    localStorage.setItem("abts_session", JSON.stringify(payload));
+                }
+            }
+
+            function handleLogin(event) {
+                event.preventDefault();
+                var email = normalizeEmail(loginEmail ? loginEmail.value : "");
+                var password = loginPassword ? loginPassword.value : "";
+
+                if (!email || !password) {
+                    setMessage(loginMessage, "E-posta ve \u015fifre zorunlu.", true);
+                    return;
+                }
+
+                fetchJson(API_BASE + "/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: email, password: password })
+                }).then(function (user) {
+                    if (!user || !user.role) {
+                        setMessage(loginMessage, "Giri\u015f ba\u015far\u0131s\u0131z.", true);
+                        return;
+                    }
+                    if (activeRole && user.role !== activeRole) {
+                        setRole(user.role);
+                    }
+                    setSession({
+                        id: user.id,
+                        email: user.email,
+                        role: user.role,
+                        fullName: user.fullName,
+                        createdAt: user.createdAt
+                    });
+                    window.location.href = "index.html";
+                }).catch(function (err) {
+                    setMessage(loginMessage, err.message || "Giri\u015f ba\u015far\u0131s\u0131z.", true);
+                });
+            }
+
+            function handleRegister(event) {
+                event.preventDefault();
+                var name = registerName ? registerName.value.trim() : "";
+                var email = normalizeEmail(registerEmail ? registerEmail.value : "");
+                var password = registerPassword ? registerPassword.value : "";
+                var repeat = registerPasswordRepeat ? registerPasswordRepeat.value : "";
+
+                if (!name || !email || !password || !repeat) {
+                    setMessage(registerMessage, "T\u00fcm alanlar zorunlu.", true);
+                    return;
+                }
+                if (password.length < 6) {
+                    setMessage(registerMessage, "\u015eifre en az 6 karakter olmal\u0131.", true);
+                    return;
+                }
+                if (password !== repeat) {
+                    setMessage(registerMessage, "\u015eifreler e\u015fle\u015fmiyor.", true);
+                    return;
+                }
+
+                var payload = {
+                    fullName: name,
+                    email: email,
+                    password: password,
+                    role: "DRIVER",
+                    status: "ACTIVE"
+                };
+
+                fetchJson(API_BASE + "/users", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                }).then(function () {
+                    setMessage(registerMessage, "Kay\u0131t tamamland\u0131. Giri\u015f yapabilirsin.", false);
+                    setTab("login");
+                    if (loginEmail) {
+                        loginEmail.value = email;
+                    }
+                }).catch(function (err) {
+                    setMessage(registerMessage, err.message || "Kay\u0131t olu\u015fturulamad\u0131.", true);
+                });
+            }
+
+            for (var i = 0; i < loginTabs.length; i++) {
+                loginTabs[i].addEventListener("click", function (event) {
+                    setTab(event.currentTarget.getAttribute("data-tab"));
+                });
+            }
+
+            for (var j = 0; j < loginRoleButtons.length; j++) {
+                loginRoleButtons[j].addEventListener("click", function (event) {
+                    setRole(event.currentTarget.getAttribute("data-role"));
+                });
+            }
+
+            if (loginForm) {
+                loginForm.addEventListener("submit", handleLogin);
+            }
+            if (registerForm) {
+                registerForm.addEventListener("submit", handleRegister);
+            }
+
+            setTab(activeTab);
+            setRole(activeRole);
+        })();
+    </script>
+</body>
+</html>

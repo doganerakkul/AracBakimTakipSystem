@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Raporlar</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">Raporlama</div>
+    <div class="container">
+        <div class="button-row">
+            <a href="index.html" class="button button-secondary">Ana Sayfa</a>
+            <a href="araclar.html" class="button button-secondary">Ara&#231; Listesi</a>
+            <a href="admin-kullanicilar.html" class="button button-secondary" data-role="ADMIN">Admin</a>
+        </div>
+
+        <div class="card">
+            <h2>Genel Durum</h2>
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <strong>Toplam Ara&#231;</strong>
+                    <span id="statVehicles">0</span>
+                </div>
+                <div class="stat-card">
+                    <strong>Aktif Bak&#305;m</strong>
+                    <span id="statMaintenances">0</span>
+                </div>
+                <div class="stat-card">
+                    <strong>A&#231;&#305;k Ar&#305;za</strong>
+                    <span id="statFaults">0</span>
+                </div>
+                <div class="stat-card">
+                    <strong>Bu Aydaki Maliyet</strong>
+                    <span id="statMonthlyCost">0 TL</span>
+                </div>
+                <div class="stat-card">
+                    <strong>Tahmini Maliyet</strong>
+                    <span id="statEstimatedCost">0 TL</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="reminderCard">
+            <h3>Hat&#305;rlatmalar</h3>
+            <ul id="reminderList" class="reminder-list"></ul>
+        </div>
+
+        <div class="card" data-role="ADMIN,MAINTENANCE">
+            <h3>Bekleyen Ar&#305;zalar</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ara&#231;</th>
+                        <th>Ba&#351;l&#305;k</th>
+                        <th>&#214;ncelik</th>
+                        <th>Tarih</th>
+                        <th>Kilometre</th>
+                        <th>Detay</th>
+                    </tr>
+                </thead>
+                <tbody id="faultBody"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Yakla&#351;an Bak&#305;mlar</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ara&#231;</th>
+                        <th>&#304;&#351;lem</th>
+                        <th>Kilometre</th>
+                        <th>Tarih</th>
+                        <th>Tahmini Tutar</th>
+                        <th>Ger&#231;ekle&#351;en Tutar</th>
+                        <th>Not</th>
+                    </tr>
+                </thead>
+                <tbody id="maintenanceBody"></tbody>
+            </table>
+        </div>
+
+        <div class="card" data-role="ADMIN,MAINTENANCE">
+            <h3>Kaza Kay&#305;tlar&#305;</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ara&#231;</th>
+                        <th>Tarih</th>
+                        <th>Konum</th>
+                        <th>Kusur</th>
+                        <th>Hasar</th>
+                    </tr>
+                </thead>
+                <tbody id="accidentBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-backdrop" data-close="true"></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-header">
+                <h3 id="modalTitle">Kayd&#305; D&#252;zenle</h3>
+                <button class="modal-close" type="button" data-close="true" aria-label="Kapat">&#10005;</button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editType">
+                <input type="hidden" id="editId">
+                <input type="hidden" id="editVehicleId">
+
+                <div class="form-group">
+                    <label>Ara&#231;</label>
+                    <input id="editVehiclePlate" type="text" disabled>
+                </div>
+
+                <div id="faultFields" class="edit-section hidden">
+                    <div class="form-group">
+                        <label>Ar&#305;za Ba&#351;l&#305;&#287;&#305;</label>
+                        <input id="editFaultTitle" type="text" maxlength="140">
+                    </div>
+                    <div class="form-group">
+                        <label>&#214;ncelik</label>
+                        <select id="editFaultPriority">
+                            <option value="NORMAL">Normal</option>
+                            <option value="HIGH">Y&#252;ksek</option>
+                            <option value="URGENT">Acil</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tarih</label>
+                        <input id="editFaultDate" type="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kilometre</label>
+                        <input id="editFaultMileage" type="number">
+                    </div>
+                    <div class="form-group">
+                        <label>Detay / Not</label>
+                        <textarea id="editFaultDetails"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Durum</label>
+                        <select id="editFaultStatus">
+                            <option value="OPEN">A&#231;&#305;k</option>
+                            <option value="CLOSED">Kapal&#305;</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="maintenanceFields" class="edit-section hidden">
+                    <div class="form-group">
+                        <label>Bak&#305;m T&#252;r&#252;</label>
+                        <input id="editMaintenanceType" type="text" maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label>Tarih</label>
+                        <input id="editMaintenanceDate" type="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kilometre</label>
+                        <input id="editMaintenanceMileage" type="number">
+                    </div>
+                    <div class="form-group">
+                        <label>Tahmini Tutar (TL)</label>
+                        <input id="editMaintenanceEstimatedCost" type="number" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Ger&#231;ekle&#351;en Tutar (TL)</label>
+                        <input id="editMaintenanceCost" type="number" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Notlar</label>
+                        <textarea id="editMaintenanceNotes"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Durum</label>
+                        <select id="editMaintenanceStatus">
+                            <option value="PLANNED">Planland&#305;</option>
+                            <option value="DONE">Tamamland&#305;</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="accidentFields" class="edit-section hidden">
+                    <div class="form-group">
+                        <label>Tarih</label>
+                        <input id="editAccidentDate" type="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Konum</label>
+                        <input id="editAccidentLocation" type="text" maxlength="180">
+                    </div>
+                    <div class="form-group">
+                        <label>Kusur Durumu</label>
+                        <select id="editAccidentFaultStatus">
+                            <option value="DRIVER">Hafif kusurlu</option>
+                            <option value="OTHER_PARTY">A&#287;&#305;r kusurlu</option>
+                            <option value="SHARED">S&#246;k Tak</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hasar / A&#231;&#305;klama</label>
+                        <textarea id="editAccidentDescription"></textarea>
+                    </div>
+                </div>
+
+                <div id="editMessage" style="min-height:18px;color:#0284c7;font-weight:700;"></div>
+                <div class="button-row">
+                    <button class="button" type="submit">Kaydet</button>
+                    <button class="button button-secondary" type="button" data-close="true">Vazge&#231;</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+
+            var state = {
+                vehicles: [],
+                vehicleMap: {},
+                vehicleInfoMap: {},
+                faults: [],
+                maintenances: [],
+                accidents: []
+            };
+
+            var modal = document.getElementById("editModal");
+            var modalTitle = document.getElementById("modalTitle");
+            var editForm = document.getElementById("editForm");
+            var editMessage = document.getElementById("editMessage");
+            var editType = document.getElementById("editType");
+            var editId = document.getElementById("editId");
+            var editVehicleId = document.getElementById("editVehicleId");
+            var editVehiclePlate = document.getElementById("editVehiclePlate");
+
+            var faultSection = document.getElementById("faultFields");
+            var maintenanceSection = document.getElementById("maintenanceFields");
+            var accidentSection = document.getElementById("accidentFields");
+
+            var editFaultTitle = document.getElementById("editFaultTitle");
+            var editFaultPriority = document.getElementById("editFaultPriority");
+            var editFaultDate = document.getElementById("editFaultDate");
+            var editFaultMileage = document.getElementById("editFaultMileage");
+            var editFaultDetails = document.getElementById("editFaultDetails");
+            var editFaultStatus = document.getElementById("editFaultStatus");
+
+            var editMaintenanceType = document.getElementById("editMaintenanceType");
+            var editMaintenanceDate = document.getElementById("editMaintenanceDate");
+            var editMaintenanceMileage = document.getElementById("editMaintenanceMileage");
+            var editMaintenanceEstimatedCost = document.getElementById("editMaintenanceEstimatedCost");
+            var editMaintenanceCost = document.getElementById("editMaintenanceCost");
+            var editMaintenanceNotes = document.getElementById("editMaintenanceNotes");
+            var editMaintenanceStatus = document.getElementById("editMaintenanceStatus");
+
+            var editAccidentDate = document.getElementById("editAccidentDate");
+            var editAccidentLocation = document.getElementById("editAccidentLocation");
+            var editAccidentFaultStatus = document.getElementById("editAccidentFaultStatus");
+            var editAccidentDescription = document.getElementById("editAccidentDescription");
+
+            function fetchJson(url, options) {
+                return fetch(url, options).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return null; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var message = data && data.message ? data.message : "Veri al\u0131namad\u0131.";
+                        throw new Error(message);
+                    });
+                });
+            }
+
+            function safeLoad(promise, fallback) {
+                return promise.then(function (value) {
+                    return value == null ? fallback : value;
+                }).catch(function () {
+                    return fallback;
+                });
+            }
+
+            function setText(id, value) {
+                var el = document.getElementById(id);
+                if (el) {
+                    el.textContent = value;
+                }
+            }
+
+            function formatDate(value) {
+                if (!value) return "-";
+                var parts = String(value).split("-");
+                if (parts.length === 3) {
+                    return parts[2] + "." + parts[1] + "." + parts[0];
+                }
+                return value;
+            }
+
+            function formatKm(value) {
+                if (value == null || value === "") return "-";
+                var num = Number(value);
+                if (isNaN(num)) return value;
+                return num.toLocaleString("tr-TR") + " km";
+            }
+
+            function formatMoney(value) {
+                if (value == null || value === "") return "0 TL";
+                var num = Number(value);
+                if (isNaN(num)) return value + " TL";
+                return num.toLocaleString("tr-TR") + " TL";
+            }
+
+            function renderEmptyRow(tbody, colCount, text) {
+                var row = document.createElement("tr");
+                var cell = document.createElement("td");
+                cell.colSpan = colCount;
+                cell.textContent = text;
+                row.appendChild(cell);
+                tbody.appendChild(row);
+            }
+
+            function priorityLabel(priority) {
+                if (priority === "HIGH") return "Y\u00fcksek";
+                if (priority === "URGENT") return "Acil";
+                return "Normal";
+            }
+
+            function badgeClass(priority) {
+                if (priority === "URGENT") return "badge danger";
+                if (priority === "HIGH") return "badge warning";
+                return "badge";
+            }
+
+            function accidentFaultLabel(status) {
+                if (status === "DRIVER") return "Hafif kusurlu";
+                if (status === "OTHER_PARTY") return "A\u011f\u0131r kusurlu";
+                if (status === "SHARED") return "S\u00f6k Tak";
+                return "-";
+            }
+
+            function normalizeAccidentFaultStatus(value) {
+                if (value === "DRIVER" || value === "OTHER_PARTY" || value === "SHARED") {
+                    return value;
+                }
+                return "DRIVER";
+            }
+
+            function buildVehicleMap(list) {
+                var map = {};
+                list.forEach(function (item) {
+                    if (item && item.id != null) {
+                        map[item.id] = item.plate || "-";
+                    }
+                });
+                return map;
+            }
+
+            function buildVehicleInfoMap(list) {
+                var map = {};
+                list.forEach(function (item) {
+                    if (item && item.id != null) {
+                        map[item.id] = {
+                            plate: item.plate || "-",
+                            mileage: item.mileage == null ? null : Number(item.mileage)
+                        };
+                    }
+                });
+                return map;
+            }
+
+            function renderReminders(maintenances, vehicleInfoMap) {
+                var list = document.getElementById("reminderList");
+                if (!list) return;
+                list.innerHTML = "";
+
+                var today = new Date();
+                var reminderDays = 30;
+                var reminderMileage = 1000;
+                var items = [];
+
+                maintenances.forEach(function (item) {
+                    if (!item || item.status !== "PLANNED") return;
+                    var info = vehicleInfoMap[item.vehicleId] || {};
+                    var plate = info.plate || "-";
+                    var type = item.type || "Bak\u0131m";
+
+                    if (item.date) {
+                        var dateParts = String(item.date).split("-");
+                        if (dateParts.length === 3) {
+                            var targetDate = new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, Number(dateParts[2]));
+                            var diff = Math.ceil((targetDate - today) / (1000 * 60 * 60 * 24));
+                            if (diff >= 0 && diff <= reminderDays) {
+                                items.push({
+                                    title: plate + " - " + type + " bak\u0131m\u0131 yakla\u015f\u0131yor",
+                                    meta: "Tarih: " + formatDate(item.date) + " (" + diff + " g\u00fcn kald\u0131)"
+                                });
+                            }
+                        }
+                    }
+
+                    if (item.mileage != null && info.mileage != null) {
+                        var kmDiff = item.mileage - info.mileage;
+                        if (kmDiff >= 0 && kmDiff <= reminderMileage) {
+                            items.push({
+                                title: plate + " - " + type + " bak\u0131m\u0131 km hat\u0131rlatmas\u0131",
+                                meta: "Kalan: " + kmDiff.toLocaleString("tr-TR") + " km"
+                            });
+                        }
+                    }
+                });
+
+                if (!items.length) {
+                    var emptyItem = document.createElement("li");
+                    emptyItem.className = "reminder-item";
+                    emptyItem.textContent = "Yak\u0131n hat\u0131rlatma bulunmuyor.";
+                    list.appendChild(emptyItem);
+                    return;
+                }
+
+                items.forEach(function (reminder) {
+                    var item = document.createElement("li");
+                    item.className = "reminder-item";
+                    item.textContent = reminder.title;
+
+                    var meta = document.createElement("span");
+                    meta.className = "reminder-meta";
+                    meta.textContent = reminder.meta;
+                    item.appendChild(meta);
+                    list.appendChild(item);
+                });
+            }
+
+            function attachRowEvents(row, type, item) {
+                row.classList.add("clickable-row");
+                row.setAttribute("role", "button");
+                row.tabIndex = 0;
+                row.title = "D\u00fczenlemek i\u00e7in t\u0131kla";
+                row.addEventListener("click", function () {
+                    openEditModal(type, item);
+                });
+                row.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        openEditModal(type, item);
+                    }
+                });
+            }
+
+            function renderFaults(list, vehicleMap) {
+                var tbody = document.getElementById("faultBody");
+                if (!tbody) return;
+                tbody.innerHTML = "";
+
+                if (!Array.isArray(list) || !list.length) {
+                    renderEmptyRow(tbody, 6, "Kay\u0131tl\u0131 ar\u0131za yok.");
+                    return;
+                }
+
+                list.forEach(function (item) {
+                    var row = document.createElement("tr");
+
+                    var plateCell = document.createElement("td");
+                    plateCell.textContent = vehicleMap[item.vehicleId] || "-";
+
+                    var titleCell = document.createElement("td");
+                    titleCell.textContent = item.title || "-";
+
+                    var priorityCell = document.createElement("td");
+                    var badge = document.createElement("span");
+                    badge.className = badgeClass(item.priority);
+                    badge.textContent = priorityLabel(item.priority);
+                    priorityCell.appendChild(badge);
+
+                    var dateCell = document.createElement("td");
+                    dateCell.textContent = formatDate(item.date);
+
+                    var kmCell = document.createElement("td");
+                    kmCell.textContent = formatKm(item.mileage);
+
+                    var noteCell = document.createElement("td");
+                    noteCell.textContent = item.details || "-";
+
+                    row.appendChild(plateCell);
+                    row.appendChild(titleCell);
+                    row.appendChild(priorityCell);
+                    row.appendChild(dateCell);
+                    row.appendChild(kmCell);
+                    row.appendChild(noteCell);
+                    attachRowEvents(row, "fault", item);
+                    tbody.appendChild(row);
+                });
+            }
+
+            function renderMaintenances(list, vehicleMap) {
+                var tbody = document.getElementById("maintenanceBody");
+                if (!tbody) return;
+                tbody.innerHTML = "";
+
+                if (!Array.isArray(list) || !list.length) {
+                    renderEmptyRow(tbody, 7, "Kay\u0131tl\u0131 bak\u0131m yok.");
+                    return;
+                }
+
+                list.forEach(function (item) {
+                    var row = document.createElement("tr");
+
+                    var plateCell = document.createElement("td");
+                    plateCell.textContent = vehicleMap[item.vehicleId] || "-";
+
+                    var typeCell = document.createElement("td");
+                    typeCell.textContent = item.type || "-";
+
+                    var kmCell = document.createElement("td");
+                    kmCell.textContent = formatKm(item.mileage);
+
+                    var dateCell = document.createElement("td");
+                    dateCell.textContent = formatDate(item.date);
+
+                    var estimatedCell = document.createElement("td");
+                    estimatedCell.textContent = formatMoney(item.estimatedCost);
+
+                    var costCell = document.createElement("td");
+                    costCell.textContent = formatMoney(item.cost);
+
+                    var noteCell = document.createElement("td");
+                    noteCell.textContent = item.notes || "-";
+
+                    row.appendChild(plateCell);
+                    row.appendChild(typeCell);
+                    row.appendChild(kmCell);
+                    row.appendChild(dateCell);
+                    row.appendChild(estimatedCell);
+                    row.appendChild(costCell);
+                    row.appendChild(noteCell);
+                    attachRowEvents(row, "maintenance", item);
+                    tbody.appendChild(row);
+                });
+            }
+
+            function renderAccidents(list, vehicleMap) {
+                var tbody = document.getElementById("accidentBody");
+                if (!tbody) return;
+                tbody.innerHTML = "";
+
+                if (!Array.isArray(list) || !list.length) {
+                    renderEmptyRow(tbody, 5, "Kay\u0131tl\u0131 kaza yok.");
+                    return;
+                }
+
+                list.forEach(function (item) {
+                    var row = document.createElement("tr");
+
+                    var plateCell = document.createElement("td");
+                    plateCell.textContent = vehicleMap[item.vehicleId] || "-";
+
+                    var dateCell = document.createElement("td");
+                    dateCell.textContent = formatDate(item.date);
+
+                    var locationCell = document.createElement("td");
+                    locationCell.textContent = item.location || "-";
+
+                    var faultCell = document.createElement("td");
+                    faultCell.textContent = accidentFaultLabel(item.faultStatus);
+
+                    var noteCell = document.createElement("td");
+                    noteCell.textContent = item.description || "-";
+
+                    row.appendChild(plateCell);
+                    row.appendChild(dateCell);
+                    row.appendChild(locationCell);
+                    row.appendChild(faultCell);
+                    row.appendChild(noteCell);
+                    attachRowEvents(row, "accident", item);
+                    tbody.appendChild(row);
+                });
+            }
+
+            function calcMonthlyCost(list) {
+                var now = new Date();
+                var month = now.getMonth();
+                var year = now.getFullYear();
+                return list.reduce(function (sum, item) {
+                    if (!item.date) return sum;
+                    var parts = String(item.date).split("-");
+                    if (parts.length !== 3) return sum;
+                    var itemYear = Number(parts[0]);
+                    var itemMonth = Number(parts[1]) - 1;
+                    if (itemYear === year && itemMonth === month) {
+                        var value = Number(item.cost);
+                        if (!isNaN(value)) {
+                            return sum + value;
+                        }
+                    }
+                    return sum;
+                }, 0);
+            }
+
+            function calcMonthlyEstimatedCost(list) {
+                var now = new Date();
+                var month = now.getMonth();
+                var year = now.getFullYear();
+                return list.reduce(function (sum, item) {
+                    if (!item.date) return sum;
+                    var parts = String(item.date).split("-");
+                    if (parts.length !== 3) return sum;
+                    var itemYear = Number(parts[0]);
+                    var itemMonth = Number(parts[1]) - 1;
+                    if (itemYear === year && itemMonth === month) {
+                        var value = Number(item.estimatedCost);
+                        if (!isNaN(value)) {
+                            return sum + value;
+                        }
+                    }
+                    return sum;
+                }, 0);
+            }
+
+            function renderStats(summary, vehicles, faults, maintenances) {
+                var totalVehicles = summary ? summary.totalVehicles : vehicles.length;
+                var activeMaintenances = summary
+                    ? summary.activeMaintenances
+                    : maintenances.filter(function (item) { return item.status === "PLANNED"; }).length;
+                var openFaults = summary
+                    ? summary.openFaults
+                    : faults.filter(function (item) { return item.status === "OPEN"; }).length;
+                var monthlyCost = summary && summary.monthlyCost != null
+                    ? summary.monthlyCost
+                    : calcMonthlyCost(maintenances);
+                var estimatedCost = summary && summary.monthlyEstimatedCost != null
+                    ? summary.monthlyEstimatedCost
+                    : calcMonthlyEstimatedCost(maintenances);
+
+                setText("statVehicles", totalVehicles);
+                setText("statMaintenances", activeMaintenances);
+                setText("statFaults", openFaults);
+                setText("statMonthlyCost", formatMoney(monthlyCost));
+                setText("statEstimatedCost", formatMoney(estimatedCost));
+            }
+
+            function showSection(section, show) {
+                if (!section) return;
+                var fields = section.querySelectorAll("input, select, textarea");
+                for (var i = 0; i < fields.length; i++) {
+                    fields[i].disabled = !show;
+                }
+                if (show) {
+                    section.classList.remove("hidden");
+                } else {
+                    section.classList.add("hidden");
+                }
+            }
+
+            function openModal() {
+                if (modal) {
+                    modal.classList.add("is-open");
+                }
+            }
+
+            function closeModal() {
+                if (modal) {
+                    modal.classList.remove("is-open");
+                }
+            }
+
+            function parseNumber(value) {
+                if (value == null || value === "") return null;
+                var num = Number(value);
+                return isNaN(num) ? null : num;
+            }
+
+            function normalizeDateValue(value) {
+                if (!value) return "";
+                var trimmed = String(value).trim();
+                if (trimmed.indexOf("-") > -1) {
+                    return trimmed;
+                }
+                var digits = trimmed.replace(/[^\d]/g, "");
+                if (digits.length === 8) {
+                    var day = digits.slice(0, 2);
+                    var month = digits.slice(2, 4);
+                    var year = digits.slice(4);
+                    return year + "-" + month + "-" + day;
+                }
+                return trimmed;
+            }
+
+            function openEditModal(type, item) {
+                if (!item) return;
+                if (editMessage) {
+                    editMessage.textContent = "";
+                }
+
+                editType.value = type;
+                editId.value = item.id;
+                editVehicleId.value = item.vehicleId;
+                if (editVehiclePlate) {
+                    editVehiclePlate.value = state.vehicleMap[item.vehicleId] || "-";
+                }
+
+                showSection(faultSection, type === "fault");
+                showSection(maintenanceSection, type === "maintenance");
+                showSection(accidentSection, type === "accident");
+
+                if (type === "fault") {
+                    if (modalTitle) {
+                        modalTitle.textContent = "Ar\u0131za Kayd\u0131 D\u00fczenle";
+                    }
+                    if (editFaultTitle) editFaultTitle.value = item.title || "";
+                    if (editFaultPriority) editFaultPriority.value = item.priority || "NORMAL";
+                    if (editFaultDate) editFaultDate.value = normalizeDateValue(item.date || "");
+                    if (editFaultMileage) editFaultMileage.value = item.mileage == null ? "" : item.mileage;
+                    if (editFaultDetails) editFaultDetails.value = item.details || "";
+                    if (editFaultStatus) editFaultStatus.value = item.status || "OPEN";
+                } else if (type === "maintenance") {
+                    if (modalTitle) {
+                        modalTitle.textContent = "Bak\u0131m Kayd\u0131 D\u00fczenle";
+                    }
+                    if (editMaintenanceType) editMaintenanceType.value = item.type || "";
+                    if (editMaintenanceDate) editMaintenanceDate.value = normalizeDateValue(item.date || "");
+                    if (editMaintenanceMileage) editMaintenanceMileage.value = item.mileage == null ? "" : item.mileage;
+                    if (editMaintenanceEstimatedCost) {
+                        editMaintenanceEstimatedCost.value = item.estimatedCost == null ? "" : item.estimatedCost;
+                    }
+                    if (editMaintenanceCost) editMaintenanceCost.value = item.cost == null ? "" : item.cost;
+                    if (editMaintenanceNotes) editMaintenanceNotes.value = item.notes || "";
+                    if (editMaintenanceStatus) editMaintenanceStatus.value = item.status || "PLANNED";
+                } else if (type === "accident") {
+                    if (modalTitle) {
+                        modalTitle.textContent = "Kaza Kayd\u0131 D\u00fczenle";
+                    }
+                    if (editAccidentDate) editAccidentDate.value = normalizeDateValue(item.date || "");
+                    if (editAccidentLocation) editAccidentLocation.value = item.location || "";
+                    if (editAccidentFaultStatus) {
+                        editAccidentFaultStatus.value = normalizeAccidentFaultStatus(item.faultStatus);
+                    }
+                    if (editAccidentDescription) editAccidentDescription.value = item.description || "";
+                }
+
+                openModal();
+            }
+
+            function updateFault(id, vehicleId) {
+                var payload = {
+                    vehicleId: vehicleId,
+                    title: editFaultTitle ? editFaultTitle.value.trim() : "",
+                    priority: editFaultPriority ? editFaultPriority.value : "NORMAL",
+                    date: normalizeDateValue(editFaultDate ? editFaultDate.value : ""),
+                    mileage: editFaultMileage ? parseNumber(editFaultMileage.value) : null,
+                    details: editFaultDetails ? editFaultDetails.value.trim() : "",
+                    status: editFaultStatus ? editFaultStatus.value : "OPEN"
+                };
+                return fetchJson(API_BASE + "/faults/" + id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            }
+
+            function updateMaintenance(id, vehicleId) {
+                var payload = {
+                    vehicleId: vehicleId,
+                    type: editMaintenanceType ? editMaintenanceType.value.trim() : "",
+                    date: normalizeDateValue(editMaintenanceDate ? editMaintenanceDate.value : ""),
+                    mileage: editMaintenanceMileage ? parseNumber(editMaintenanceMileage.value) : null,
+                    estimatedCost: editMaintenanceEstimatedCost ? parseNumber(editMaintenanceEstimatedCost.value) : null,
+                    cost: editMaintenanceCost ? parseNumber(editMaintenanceCost.value) : null,
+                    notes: editMaintenanceNotes ? editMaintenanceNotes.value.trim() : "",
+                    status: editMaintenanceStatus ? editMaintenanceStatus.value : "PLANNED"
+                };
+                return fetchJson(API_BASE + "/maintenances/" + id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            }
+
+            function updateAccident(id, vehicleId) {
+                var payload = {
+                    vehicleId: vehicleId,
+                    date: normalizeDateValue(editAccidentDate ? editAccidentDate.value : ""),
+                    location: editAccidentLocation ? editAccidentLocation.value.trim() : "",
+                    faultStatus: normalizeAccidentFaultStatus(editAccidentFaultStatus ? editAccidentFaultStatus.value : ""),
+                    description: editAccidentDescription ? editAccidentDescription.value.trim() : ""
+                };
+                return fetchJson(API_BASE + "/accidents/" + id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            }
+
+            function loadAll() {
+                var session = window.ABTS_AUTH ? window.ABTS_AUTH.getSession() : null;
+                var ownerParam = session && session.role === "DRIVER"
+                    ? "?ownerEmail=" + encodeURIComponent(session.email || "")
+                    : "";
+
+                var vehiclesPromise = safeLoad(fetchJson(API_BASE + "/vehicles" + ownerParam), []);
+                var summaryPromise = safeLoad(fetchJson(API_BASE + "/reports/summary" + ownerParam), null);
+                var faultsPromise = safeLoad(fetchJson(API_BASE + "/faults" + ownerParam), []);
+                var maintenancePromise = safeLoad(fetchJson(API_BASE + "/maintenances" + ownerParam), []);
+                var accidentsPromise = safeLoad(fetchJson(API_BASE + "/accidents" + ownerParam), []);
+
+                return Promise.all([
+                    vehiclesPromise,
+                    summaryPromise,
+                    faultsPromise,
+                    maintenancePromise,
+                    accidentsPromise
+                ]).then(function (results) {
+                    state.vehicles = results[0];
+                    state.vehicleMap = buildVehicleMap(state.vehicles);
+                    state.vehicleInfoMap = buildVehicleInfoMap(state.vehicles);
+                    state.faults = results[2];
+                    state.maintenances = results[3];
+                    state.accidents = results[4];
+
+                    renderStats(results[1], state.vehicles, state.faults, state.maintenances);
+                    renderFaults(state.faults, state.vehicleMap);
+                    renderMaintenances(state.maintenances, state.vehicleMap);
+                    renderAccidents(state.accidents, state.vehicleMap);
+                    renderReminders(state.maintenances, state.vehicleInfoMap);
+                });
+            }
+
+            if (modal) {
+                modal.addEventListener("click", function (event) {
+                    if (event.target && event.target.dataset && event.target.dataset.close) {
+                        closeModal();
+                    }
+                });
+            }
+
+            if (editForm) {
+                editForm.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    if (!editType.value || !editId.value || !editVehicleId.value) {
+                        if (editMessage) {
+                            editMessage.textContent = "Gerekli bilgiler eksik.";
+                        }
+                        return;
+                    }
+
+                    var submitButton = editForm.querySelector("button[type=\"submit\"]");
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                    }
+
+                    var request;
+                    var type = editType.value;
+                    var id = editId.value;
+                    var vehicleId = Number(editVehicleId.value);
+                    if (isNaN(vehicleId)) {
+                        if (editMessage) {
+                            editMessage.textContent = "Ara\u00e7 bilgisi ge\u00e7ersiz.";
+                        }
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                        return;
+                    }
+
+                    if (editMessage) {
+                        editMessage.textContent = "Kaydediliyor...";
+                    }
+
+                    if (type === "fault" && editFaultDate) {
+                        editFaultDate.value = normalizeDateValue(editFaultDate.value);
+                        if (!editFaultDate.value) {
+                            editMessage.textContent = "Tarih gerekli.";
+                            if (submitButton) {
+                                submitButton.disabled = false;
+                            }
+                            return;
+                        }
+                    }
+                    if (type === "maintenance" && editMaintenanceDate) {
+                        editMaintenanceDate.value = normalizeDateValue(editMaintenanceDate.value);
+                        if (!editMaintenanceDate.value) {
+                            editMessage.textContent = "Tarih gerekli.";
+                            if (submitButton) {
+                                submitButton.disabled = false;
+                            }
+                            return;
+                        }
+                    }
+                    if (type === "accident" && editAccidentDate) {
+                        editAccidentDate.value = normalizeDateValue(editAccidentDate.value);
+                        if (!editAccidentDate.value) {
+                            editMessage.textContent = "Tarih gerekli.";
+                            if (submitButton) {
+                                submitButton.disabled = false;
+                            }
+                            return;
+                        }
+                    }
+
+                    if (type === "fault") {
+                        request = updateFault(id, vehicleId);
+                    } else if (type === "maintenance") {
+                        request = updateMaintenance(id, vehicleId);
+                    } else if (type === "accident") {
+                        request = updateAccident(id, vehicleId);
+                    }
+
+                    if (!request) {
+                        if (editMessage) {
+                            editMessage.textContent = "D\u00fczenlenecek kay\u0131t bulunamad\u0131.";
+                        }
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                        return;
+                    }
+
+                    request.then(function () {
+                        if (editMessage) {
+                            editMessage.textContent = "G\u00fcncelleme kaydedildi.";
+                        }
+                        return loadAll();
+                    }).then(function () {
+                        setTimeout(function () {
+                            closeModal();
+                        }, 400);
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                    }).catch(function (err) {
+                        if (editMessage) {
+                            editMessage.textContent = err.message || "G\u00fcncelleme ba\u015far\u0131s\u0131z.";
+                        }
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                    });
+                });
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                loadAll();
+            });
+        })();
+    </script>
+</body>
+</html>

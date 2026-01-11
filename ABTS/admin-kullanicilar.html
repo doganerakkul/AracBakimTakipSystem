@@ -1,0 +1,204 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Kullan&#305;c&#305; Y&#246;netimi</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">Admin - Kullan&#305;c&#305; Y&#246;netimi</div>
+
+    <div class="container">
+        <div class="button-row">
+            <a href="index.html" class="button button-secondary">Ana Sayfa</a>
+            <a href="araclar.html" class="button button-secondary">Ara&#231; Listesi</a>
+        </div>
+
+        <div class="card">
+            <h2>Mevcut Kullan&#305;c&#305;lar</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>E-Posta</th>
+                        <th>Rol</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody id="userBody"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Yeni Kullan&#305;c&#305; Ekle</h2>
+            <form id="userForm">
+                <div class="form-group">
+                    <label>Ad Soyad</label>
+                    <input id="userFullName" type="text" placeholder="&#214;rn: Ali Veli" required>
+                </div>
+                <div class="form-group">
+                    <label>E-Posta</label>
+                    <input id="userEmail" type="email" placeholder="kullanici@firma.com" required>
+                </div>
+                <div class="form-group">
+                    <label>&#350;ifre</label>
+                    <input id="userPassword" type="password" placeholder="En az 6 karakter" required>
+                </div>
+                <div class="form-group">
+                    <label>Rol</label>
+                    <select id="userRole">
+                        <option value="ADMIN">Admin</option>
+                        <option value="MAINTENANCE">Bak&#305;m Sorumlusu</option>
+                        <option value="DRIVER">S&#252;r&#252;c&#252;</option>
+                        <option value="GUEST">Misafir</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Durum</label>
+                    <select id="userStatus">
+                        <option value="ACTIVE">Aktif</option>
+                        <option value="PASSIVE">Pasif</option>
+                    </select>
+                </div>
+                <div id="userMessage" style="min-height:18px;color:#0284c7;font-weight:700;"></div>
+                <div class="button-row">
+                    <button class="button" type="submit">Kullan&#305;c&#305;y&#305; Ekle</button>
+                    <a href="index.html" class="button button-secondary">&#304;ptal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+
+            var userBody = document.getElementById("userBody");
+            var form = document.getElementById("userForm");
+            var message = document.getElementById("userMessage");
+            var inputName = document.getElementById("userFullName");
+            var inputEmail = document.getElementById("userEmail");
+            var inputPassword = document.getElementById("userPassword");
+            var inputRole = document.getElementById("userRole");
+            var inputStatus = document.getElementById("userStatus");
+
+            function fetchJson(url, options) {
+                return fetch(url, options).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return null; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var msg = data && data.message ? data.message : "I\u015flem ba\u015far\u0131s\u0131z.";
+                        throw new Error(msg);
+                    });
+                });
+            }
+
+            function roleLabel(role) {
+                if (role === "ADMIN") return "Admin";
+                if (role === "MAINTENANCE") return "Bak\u0131m Sorumlusu";
+                if (role === "DRIVER") return "S\u00fcr\u00fcc\u00fc";
+                return "Misafir";
+            }
+
+            function statusBadge(status) {
+                var badge = document.createElement("span");
+                if (status === "PASSIVE") {
+                    badge.className = "badge danger";
+                    badge.textContent = "Pasif";
+                } else {
+                    badge.className = "badge success";
+                    badge.textContent = "Aktif";
+                }
+                return badge;
+            }
+
+            function renderUsers(list) {
+                if (!userBody) return;
+                userBody.innerHTML = "";
+                if (!Array.isArray(list) || !list.length) {
+                    var row = document.createElement("tr");
+                    var cell = document.createElement("td");
+                    cell.colSpan = 4;
+                    cell.textContent = "Kay\u0131tl\u0131 kullan\u0131c\u0131 yok.";
+                    row.appendChild(cell);
+                    userBody.appendChild(row);
+                    return;
+                }
+
+                list.forEach(function (user) {
+                    var row = document.createElement("tr");
+                    var name = document.createElement("td");
+                    name.textContent = user.fullName || "-";
+                    var email = document.createElement("td");
+                    email.textContent = user.email || "-";
+                    var role = document.createElement("td");
+                    role.textContent = roleLabel(user.role);
+                    var status = document.createElement("td");
+                    status.appendChild(statusBadge(user.status));
+                    row.appendChild(name);
+                    row.appendChild(email);
+                    row.appendChild(role);
+                    row.appendChild(status);
+                    userBody.appendChild(row);
+                });
+            }
+
+            function loadUsers() {
+                fetchJson(API_BASE + "/users")
+                    .then(renderUsers)
+                    .catch(function (err) {
+                        if (!userBody) return;
+                        userBody.innerHTML = "";
+                        var row = document.createElement("tr");
+                        var cell = document.createElement("td");
+                        cell.colSpan = 4;
+                        cell.textContent = err.message || "Kullan\u0131c\u0131lar y\u00fcklenemedi.";
+                        row.appendChild(cell);
+                        userBody.appendChild(row);
+                    });
+            }
+
+            if (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    if (!inputName || !inputEmail || !inputPassword) return;
+
+                    if (message) {
+                        message.textContent = "";
+                    }
+
+                    var payload = {
+                        fullName: inputName.value.trim(),
+                        email: inputEmail.value.trim(),
+                        password: inputPassword.value,
+                        role: inputRole ? inputRole.value : "DRIVER",
+                        status: inputStatus ? inputStatus.value : "ACTIVE"
+                    };
+
+                    fetchJson(API_BASE + "/users", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    }).then(function () {
+                        if (message) {
+                            message.textContent = "Kullan\u0131c\u0131 eklendi.";
+                        }
+                        if (inputName) inputName.value = "";
+                        if (inputEmail) inputEmail.value = "";
+                        if (inputPassword) inputPassword.value = "";
+                        loadUsers();
+                    }).catch(function (err) {
+                        if (message) {
+                            message.textContent = err.message || "Kullan\u0131c\u0131 eklenemedi.";
+                        }
+                    });
+                });
+            }
+
+            document.addEventListener("DOMContentLoaded", loadUsers);
+        })();
+    </script>
+</body>
+</html>

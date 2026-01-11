@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Kaza Ekle</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js"></script>
+</head>
+<body>
+    <div class="navbar">Kaza Kaydı Ekle</div>
+
+    <div class="container">
+        <div class="button-row">
+            <a href="index.html" class="button button-secondary">Ana Sayfa</a>
+            <a href="araclar.html" class="button button-secondary">Araç Listesi</a>
+            <a href="raporlar.html" class="button button-secondary">Raporlar</a>
+        </div>
+
+        <div class="card">
+            <h2>Kaza Bilgisi</h2>
+            <form id="accidentForm">
+                <div class="form-group">
+                    <label>Araç</label>
+                    <select id="vehicleSelect" name="plaka" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Tarih</label>
+                    <input id="accidentDate" name="tarih" type="date" required>
+                </div>
+                <div class="form-group">
+                    <label>Konum</label>
+                    <input id="accidentLocation" name="konum" type="text" placeholder="Örn: İstanbul / Kadıköy">
+                </div>
+                <div class="form-group">
+                    <label>Araç Durumu</label>
+                    <select id="accidentFault" name="kusur" required>
+                        <option>Belirsiz</option>
+                        <option>Hafif kusurlu</option>
+                        <option>Ağır kusurlu</option>
+                        <option>Sök Tak</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Hasar / Açıklama</label>
+                    <textarea id="accidentNote" name="hasar" placeholder="Hasar detayları ve alınan aksiyonlar"></textarea>
+                </div>
+                <div id="formMessage" style="min-height:18px;color:#0284c7;font-weight:700;"></div>
+                <div class="button-row">
+                    <button class="button" type="submit">Kaydı Oluştur</button>
+                    <a class="button button-secondary" href="araclar.html">Listeye Dön</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var API_BASE = "http://localhost:8080/api";
+
+            function fetchJson(url, options) {
+                return fetch(url, options).then(function (response) {
+                    if (response.ok) {
+                        return response.json().catch(function () { return null; });
+                    }
+                    return response.json().catch(function () { return null; }).then(function (data) {
+                        var message = data && data.message ? data.message : "İşlem başarısız.";
+                        throw new Error(message);
+                    });
+                });
+            }
+
+            function loadVehicles() {
+                return fetchJson(API_BASE + "/vehicles");
+            }
+
+            function buildLabel(vehicle) {
+                var parts = [];
+                if (vehicle.brand) parts.push(vehicle.brand);
+                if (vehicle.model) parts.push(vehicle.model);
+                return (vehicle.plate || "Plaka yok") + (parts.length ? " - " + parts.join(" ") : "");
+            }
+
+            function mapFaultStatus(label) {
+                if (label === "Sürücü kusurlu") return "DRIVER";
+                if (label === "Kar?? taraf kusurlu") return "OTHER_PARTY";
+                if (label === "Kusur payla??ld?") return "SHARED";
+                return "UNKNOWN";
+            }
+
+            function ensureAccidentFaultValues() {
+                var select = document.getElementById("accidentFault");
+                if (!select) return;
+                var options = select.options;
+                if (options.length >= 4) {
+                    options[0].value = "UNKNOWN";
+                    options[1].value = "DRIVER";
+                    options[2].value = "OTHER_PARTY";
+                    options[3].value = "SHARED";
+                }
+            }
+
+            function populateVehicles() {
+                var select = document.getElementById("vehicleSelect");
+                var message = document.getElementById("formMessage");
+                if (!select) return;
+
+                select.innerHTML = "";
+                select.disabled = true;
+
+                var placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "Ara? se?";
+                select.appendChild(placeholder);
+
+                loadVehicles().then(function (list) {
+                    if (!Array.isArray(list) || !list.length) {
+                        var empty = document.createElement("option");
+                        empty.value = "";
+                        empty.textContent = "Kayıtlı araç yok";
+                        empty.disabled = true;
+                        select.appendChild(empty);
+                        if (message) {
+                            message.textContent = "?nce ara? eklemelisin.";
+                        }
+                        return;
+                    }
+
+                    list.forEach(function (vehicle) {
+                        var option = document.createElement("option");
+                        option.value = vehicle.id;
+                        option.textContent = buildLabel(vehicle);
+                        option.dataset.plate = vehicle.plate || "";
+                        select.appendChild(option);
+                    });
+
+                    select.disabled = false;
+
+                    var params = new URLSearchParams(window.location.search);
+                    var selectedId = params.get("vehicleId");
+                    var selectedPlate = params.get("plaka");
+                    if (selectedId) {
+                        select.value = selectedId;
+                    } else if (selectedPlate) {
+                        var match = Array.prototype.find.call(select.options, function (opt) {
+                            return opt.dataset.plate === selectedPlate;
+                        });
+                        if (match) {
+                            select.value = match.value;
+                        }
+                    }
+                }).catch(function (err) {
+                    if (message) {
+                        message.textContent = err.message || "Araçlar yüklenemedi.";
+                    }
+                });
+            }
+
+            function handleSubmit(event) {
+                event.preventDefault();
+                var select = document.getElementById("vehicleSelect");
+                var date = document.getElementById("accidentDate");
+                var location = document.getElementById("accidentLocation");
+                var fault = document.getElementById("accidentFault");
+                var note = document.getElementById("accidentNote");
+                var message = document.getElementById("formMessage");
+
+                if (!select || !date || !fault) return;
+                if (!select.value) {
+                    if (message) {
+                        message.textContent = "Lütfen araç seç.";
+                    }
+                    return;
+                }
+
+                var payload = {
+                    vehicleId: Number(select.value),
+                    date: date.value,
+                    location: location ? location.value.trim() : "",
+                    faultStatus: fault.value || "UNKNOWN",
+                    description: note ? note.value.trim() : ""
+                };
+
+                fetchJson(API_BASE + "/accidents", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                }).then(function () {
+                    if (message) {
+                        message.textContent = "Kaza kaydı eklendi. Raporlara yönlendiriliyorsun...";
+                    }
+                    setTimeout(function () {
+                        window.location.href = "raporlar.html";
+                    }, 600);
+                }).catch(function (err) {
+                    if (message) {
+                        message.textContent = err.message || "Kayıt eklenemedi.";
+                    }
+                });
+            }
+
+            var form = document.getElementById("accidentForm");
+            if (form) {
+                form.addEventListener("submit", handleSubmit);
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                ensureAccidentFaultValues();
+                populateVehicles();
+            });
+        })();
+    </script>
+</body>
+</html>
